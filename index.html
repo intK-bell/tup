@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>T-UP進捗管理</title>
+
+  <!-- LISM CSS -->
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/lism-css@latest/dist/lism.css"
+  />
+
+  <style>
+    body {
+      padding: 24px;
+      background: #f7f8fa;
+      color: #111827;
+    }
+
+    .app {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1150px;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid #e5e7eb;
+      padding: 10px;
+      vertical-align: top;
+      font-size: 14px;
+    }
+
+    th {
+      background: #f1f5f9;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      background: #fff;
+      font-size: 14px;
+    }
+
+    textarea {
+      min-height: 72px;
+      resize: vertical;
+    }
+
+    .score-btn {
+      width: 72px;
+      border: none;
+      border-radius: 999px;
+      padding: 8px;
+      background: #2563eb;
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .delete-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #fee2e2;
+      color: #b91c1c;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .primary-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      background: #2563eb;
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .sub-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      background: #e5e7eb;
+      color: #111827;
+      cursor: pointer;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 20px;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal {
+      width: min(520px, 92vw);
+      background: #fff;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    }
+
+    .score-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .score-actions {
+      display: flex;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .score-actions label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 20px;
+    }
+
+    .help-btn {
+      border: none;
+      background: #dbeafe;
+      color: #1d4ed8;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-left: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .help-text {
+      line-height: 1.8;
+    }
+
+    @media (max-width: 768px) {
+      body {
+        padding: 12px;
+      }
+
+      h1 {
+        font-size: 22px;
+      }
+
+      .table-wrap {
+        padding: 8px;
+      }
+
+      table {
+        min-width: 1050px;
+      }
+
+      th,
+      td {
+        padding: 8px;
+        font-size: 12px;
+      }
+
+      input,
+      select,
+      textarea {
+        font-size: 12px;
+        padding: 7px;
+      }
+
+      .score-btn {
+        width: 64px;
+        font-size: 12px;
+      }
+
+      .modal {
+        width: 92vw;
+        max-height: 85vh;
+        overflow-y: auto;
+        padding: 18px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <section class="l--stack">
+      <div>
+        <h1>T-UP進捗管理</h1>
+        <p>
+          スコア・アポ・悩み・T-UP送付状況を管理します。
+        </p>
+      </div>
+
+      <div>
+        <button
+          id="addFriendBtn"
+          class="primary-btn"
+          type="button"
+        >
+          友達を追加
+        </button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>友達ニックネーム</th>
+              <th>スコア</th>
+              <th>アポ日付</th>
+              <th>手段</th>
+              <th>相手の解決したいこと</th>
+
+              <th>
+                もしもし有無<br />
+                解決意欲
+                <button
+                  id="moshiHelpBtn"
+                  class="help-btn"
+                  type="button"
+                >
+                  ?
+                </button>
+              </th>
+
+              <th>T-UPメッセージ種類</th>
+              <th>課題と種類が合っているか</th>
+              <th>T-UP送付</th>
+              <th>削除</th>
+            </tr>
+          </thead>
+
+          <tbody id="friendTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- スコアモーダル -->
+  <div id="scoreModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>スコア判定</h2>
+
+      <p>
+        5項目に Yes / No をつけてください。
+      </p>
+
+      <div id="scoreForm"></div>
+
+      <div class="modal-footer">
+        <button
+          id="closeModalBtn"
+          class="sub-btn"
+          type="button"
+        >
+          キャンセル
+        </button>
+
+        <button
+          id="saveScoreBtn"
+          class="primary-btn"
+          type="button"
+        >
+          保存
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- もしもし説明モーダル -->
+  <div id="moshiHelpModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>「もしもし有無」とは？</h2>
+
+      <div class="help-text">
+        <p>
+          「もし、その悩みを解決できる情報があったら興味ある？」
+          と聞いたときの反応を記録する項目です。
+        </p>
+
+        <p>
+          相手に「解決したい気持ち」があるかを確認します。
+        </p>
+
+        <p>
+          <strong>あり：</strong>
+          興味がある、聞いてみたい、知りたい反応がある
+          <br /><br />
+
+          <strong>なし：</strong>
+          今は不要、興味がない、反応が薄い
+          <br /><br />
+
+          <strong>未確認：</strong>
+          まだ聞いていない
+        </p>
+
+        <p>
+          ポイントは、
+          「売り込む」ではなく、
+          「興味があるか確認する」ことです。
+        </p>
+      </div>
+
+      <div class="modal-footer">
+        <button
+          id="closeMoshiHelpBtn"
+          class="primary-btn"
+          type="button"
+        >
+          閉じる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'tup_friends_v1';
+
+    const scoreItems = [
+      '明るくて・素直で・前向き',
+      '美容・健康に興味がある',
+      'お金が好き、大事だと思っている',
+      '今より良くなりたい、向上したい',
+      '自分だけでなく、人の役に立ちたい'
+    ];
+
+    let friends = [];
+    let editingScoreFriendId = null;
+
+    const tbody = document.getElementById('friendTableBody');
+
+    const addFriendBtn =
+      document.getElementById('addFriendBtn');
+
+    const scoreModal =
+      document.getElementById('scoreModal');
+
+    const scoreForm =
+      document.getElementById('scoreForm');
+
+    const closeModalBtn =
+      document.getElementById('closeModalBtn');
+
+    const saveScoreBtn =
+      document.getElementById('saveScoreBtn');
+
+    const moshiHelpBtn =
+      document.getElementById('moshiHelpBtn');
+
+    const moshiHelpModal =
+      document.getElementById('moshiHelpModal');
+
+    const closeMoshiHelpBtn =
+      document.getElementById('closeMoshiHelpBtn');
+
+    function loadFriends() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      friends = raw ? JSON.parse(raw) : [];
+    }
+
+    function saveFriends() {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(friends)
+      );
+    }
+
+    function createFriend() {
+      return {
+        id: crypto.randomUUID(),
+        nickname: '',
+        scoreAnswers: [false, false, false, false, false],
+        appointmentDate: '',
+        appointmentMethod: '',
+        problem: '',
+        hasMoshi: '',
+        tupType: '',
+        isMatched: false,
+        tupSent: false
+      };
+    }
+
+    function calcScore(friend) {
+      return friend.scoreAnswers.filter(Boolean).length;
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function renderTable() {
+      tbody.innerHTML = '';
+
+      friends
+        .sort((a, b) => calcScore(b) - calcScore(a))
+        .forEach((friend) => {
+
+        const tr = document.createElement('tr');
+
+        tr.innerHTML = `
+          <td>
+            <input
+              value="${escapeHtml(friend.nickname)}"
+              data-id="${friend.id}"
+              data-field="nickname"
+              placeholder="例：Aさん"
+            />
+          </td>
+
+          <td>
+            <button
+              class="score-btn"
+              type="button"
+              data-score-id="${friend.id}"
+            >
+              ${calcScore(friend)} / 5
+            </button>
+          </td>
+
+          <td>
+            <input
+              type="date"
+              value="${friend.appointmentDate || ''}"
+              data-id="${friend.id}"
+              data-field="appointmentDate"
+            />
+          </td>
+
+          <td>
+            <select
+              data-id="${friend.id}"
+              data-field="appointmentMethod"
+            >
+              <option value="">未定</option>
+
+              <option value="お茶"
+                ${friend.appointmentMethod === 'お茶' ? 'selected' : ''}
+              >
+                お茶
+              </option>
+
+              <option value="ランチ"
+                ${friend.appointmentMethod === 'ランチ' ? 'selected' : ''}
+              >
+                ランチ
+              </option>
+
+              <option value="Zoom"
+                ${friend.appointmentMethod === 'Zoom' ? 'selected' : ''}
+              >
+                Zoom
+              </option>
+
+              <option value="電話"
+                ${friend.appointmentMethod === '電話' ? 'selected' : ''}
+              >
+                電話
+              </option>
+
+              <option value="LINE"
+                ${friend.appointmentMethod === 'LINE' ? 'selected' : ''}
+              >
+                LINE
+              </option>
+            </select>
+          </td>
+
+          <td>
+            <textarea
+              data-id="${friend.id}"
+              data-field="problem"
+              placeholder="例：睡眠、美容、疲れ、お金、働き方"
+            >${escapeHtml(friend.problem || '')}</textarea>
+          </td>
+
+          <td>
+            <select
+              data-id="${friend.id}"
+              data-field="hasMoshi"
+            >
+              <option value="">未確認</option>
+
+              <option value="あり"
+                ${friend.hasMoshi === 'あり' ? 'selected' : ''}
+              >
+                あり
+              </option>
+
+              <option value="なし"
+                ${friend.hasMoshi === 'なし' ? 'selected' : ''}
+              >
+                なし
+              </option>
+            </select>
+          </td>
+
+          <td>
+            <select
+              data-id="${friend.id}"
+              data-field="tupType"
+            >
+              <option value="">未選択</option>
+
+              <option value="製品バージョン"
+                ${friend.tupType === '製品バージョン' ? 'selected' : ''}
+              >
+                製品バージョン
+              </option>
+
+              <option value="ビジネスバージョン"
+                ${friend.tupType === 'ビジネスバージョン' ? 'selected' : ''}
+              >
+                ビジネスバージョン
+              </option>
+
+              <option value="人として"
+                ${friend.tupType === '人として' ? 'selected' : ''}
+              >
+                人として
+              </option>
+
+              <option value="環境"
+                ${friend.tupType === '環境' ? 'selected' : ''}
+              >
+                環境
+              </option>
+
+              <option value="ドテラの環境"
+                ${friend.tupType === 'ドテラの環境' ? 'selected' : ''}
+              >
+                ドテラの環境
+              </option>
+            </select>
+          </td>
+
+          <td style="text-align:center;">
+            <input
+              type="checkbox"
+              ${friend.isMatched ? 'checked' : ''}
+              data-id="${friend.id}"
+              data-field="isMatched"
+            />
+          </td>
+
+          <td>
+            <select
+              data-id="${friend.id}"
+              data-field="tupSent"
+            >
+              <option value="false"
+                ${!friend.tupSent ? 'selected' : ''}
+              >
+                未
+              </option>
+
+              <option value="true"
+                ${friend.tupSent ? 'selected' : ''}
+              >
+                済
+              </option>
+            </select>
+          </td>
+
+          <td>
+            <button
+              class="delete-btn"
+              type="button"
+              data-delete-id="${friend.id}"
+            >
+              削除
+            </button>
+          </td>
+        `;
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function updateFriend(id, field, value) {
+      friends = friends.map((friend) => {
+
+        if (friend.id !== id) {
+          return friend;
+        }
+
+        if (field === 'isMatched') {
+          return {
+            ...friend,
+            isMatched: value
+          };
+        }
+
+        if (field === 'tupSent') {
+          return {
+            ...friend,
+            tupSent: value === 'true'
+          };
+        }
+
+        return {
+          ...friend,
+          [field]: value
+        };
+      });
+
+      saveFriends();
+      renderTable();
+    }
+
+    function openScoreModal(friendId) {
+      editingScoreFriendId = friendId;
+
+      const friend = friends.find(
+        item => item.id === friendId
+      );
+
+      if (!friend) return;
+
+      scoreForm.innerHTML = '';
+
+      scoreItems.forEach((label, index) => {
+
+        const checkedYes =
+          friend.scoreAnswers[index]
+            ? 'checked'
+            : '';
+
+        const checkedNo =
+          !friend.scoreAnswers[index]
+            ? 'checked'
+            : '';
+
+        const div = document.createElement('div');
+
+        div.className = 'score-item';
+
+        div.innerHTML = `
+          <div>
+            ${index + 1}. ${label}
+          </div>
+
+          <div class="score-actions">
+            <label>
+              <input
+                type="radio"
+                name="score-${index}"
+                value="yes"
+                ${checkedYes}
+              />
+              Yes
+            </label>
+
+            <label>
+              <input
+                type="radio"
+                name="score-${index}"
+                value="no"
+                ${checkedNo}
+              />
+              No
+            </label>
+          </div>
+        `;
+
+        scoreForm.appendChild(div);
+      });
+
+      scoreModal.classList.add('is-open');
+    }
+
+    function closeScoreModal() {
+      scoreModal.classList.remove('is-open');
+      editingScoreFriendId = null;
+    }
+
+    addFriendBtn.addEventListener('click', () => {
+      friends.push(createFriend());
+      saveFriends();
+      renderTable();
+    });
+
+    tbody.addEventListener('input', (event) => {
+
+      const target = event.target;
+
+      const id = target.dataset.id;
+      const field = target.dataset.field;
+
+      if (!id || !field) return;
+
+      if (target.type === 'checkbox') {
+        updateFriend(id, field, target.checked);
+        return;
+      }
+
+      updateFriend(id, field, target.value);
+    });
+
+    tbody.addEventListener('change', (event) => {
+
+      const target = event.target;
+
+      const id = target.dataset.id;
+      const field = target.dataset.field;
+
+      if (!id || !field) return;
+
+      if (target.type === 'checkbox') {
+        updateFriend(id, field, target.checked);
+        return;
+      }
+
+      updateFriend(id, field, target.value);
+    });
+
+    tbody.addEventListener('click', (event) => {
+
+      const scoreId =
+        event.target.dataset.scoreId;
+
+      const deleteId =
+        event.target.dataset.deleteId;
+
+      if (scoreId) {
+        openScoreModal(scoreId);
+        return;
+      }
+
+      if (deleteId) {
+
+        if (!confirm('この友達を削除しますか？')) {
+          return;
+        }
+
+        friends = friends.filter(
+          friend => friend.id !== deleteId
+        );
+
+        saveFriends();
+        renderTable();
+      }
+    });
+
+    closeModalBtn.addEventListener(
+      'click',
+      closeScoreModal
+    );
+
+    scoreModal.addEventListener('click', (event) => {
+      if (event.target === scoreModal) {
+        closeScoreModal();
+      }
+    });
+
+    saveScoreBtn.addEventListener('click', () => {
+
+      if (!editingScoreFriendId) return;
+
+      const answers = scoreItems.map((_, index) => {
+
+        const checked =
+          document.querySelector(
+            `input[name="score-${index}"]:checked`
+          );
+
+        return checked?.value === 'yes';
+      });
+
+      friends = friends.map((friend) => {
+
+        if (friend.id !== editingScoreFriendId) {
+          return friend;
+        }
+
+        return {
+          ...friend,
+          scoreAnswers: answers
+        };
+      });
+
+      saveFriends();
+
+      closeScoreModal();
+
+      renderTable();
+    });
+
+    moshiHelpBtn.addEventListener('click', () => {
+      moshiHelpModal.classList.add('is-open');
+    });
+
+    closeMoshiHelpBtn.addEventListener('click', () => {
+      moshiHelpModal.classList.remove('is-open');
+    });
+
+    moshiHelpModal.addEventListener('click', (event) => {
+      if (event.target === moshiHelpModal) {
+        moshiHelpModal.classList.remove('is-open');
+      }
+    });
+
+    loadFriends();
+    renderTable();
+  </script>
+</body>
+</html>
